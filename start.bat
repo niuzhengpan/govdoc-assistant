@@ -1,28 +1,21 @@
 @echo off
 cd /d "%~dp0"
 
-set "LOCALPY=C:\Users\hw\.workbuddy\binaries\python\envs\default\Scripts\python.exe"
-set "LOCALPYW=C:\Users\hw\.workbuddy\binaries\python\envs\default\Scripts\pythonw.exe"
+set "PYW=C:\Users\hw\.workbuddy\binaries\python\envs\default\Scripts\pythonw.exe"
+set "PY=C:\Users\hw\.workbuddy\binaries\python\envs\default\Scripts\python.exe"
+if not exist "%PY%" set "PY=python"
+if not exist "%PYW%" set "PYW=pythonw"
 
-rem If service is already alive, just open the browser.
+rem 数据统一存到用户目录，与桌面端/watchdog 保持一致，避免看到空台账
+set "GOVDOC_DATA_DIR=%APPDATA%\GovDocAssistant"
+
 curl -s -m 2 http://127.0.0.1:8731/api/health >nul 2>&1
 if not errorlevel 1 goto OPEN
 
-rem Service is down: check dependency first.
-if exist "%LOCALPY%" goto START
-set "PY=python"
-where python >nul 2>&1
-if errorlevel 1 set "PY=py"
-%PY% -c "import pymupdf" >nul 2>&1
-if not errorlevel 1 goto START
-%PY% -m pip install pymupdf -i https://pypi.tuna.tsinghua.edu.cn/simple
+"%PY%" -c "import pymupdf" >nul 2>&1
+if errorlevel 1 "%PY%" -m pip install pymupdf -i https://pypi.tuna.tsinghua.edu.cn/simple
 
-:START
-if exist "%LOCALPYW%" (
-  start "" "%LOCALPYW%" "%~dp0app.py"
-) else (
-  start "" pythonw "%~dp0app.py"
-)
+start "" "%PYW%" "%~dp0app.py"
 
 set n=0
 :WAIT

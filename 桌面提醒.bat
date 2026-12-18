@@ -1,22 +1,13 @@
 @echo off
-chcp 65001 >nul
+chcp 936 >nul
 cd /d "%~dp0"
 
-set "LOCALPY=C:\Users\hw\.workbuddy\binaries\python\envs\default\Scripts\python.exe"
-if exist "%LOCALPY%" goto RUN
+set "PY=C:\Users\hw\.workbuddy\binaries\python\envs\default\Scripts\python.exe"
+if not exist "%PY%" set "PY=python"
 
-set "PY=python"
-where python >nul 2>&1
-if not errorlevel 1 goto RUN
-set "PY=py"
-where py >nul 2>&1
-if not errorlevel 1 goto RUN
-echo   [é”™è¯¯] æ²¡æ‰¾åˆ° Pythonï¼Œè¯·å…ˆå®‰è£… Python 3 å¹¶åŠ å…¥ PATHã€‚
-pause
-exit /b 1
+rem Êý¾ÝÄ¿Â¼Óë×ÀÃæ¶Ë/·þÎñ±£³ÖÒ»ÖÂ£¬·ñÔòÌáÐÑ¶Á²»µ½¹«ÎÄ
+set "GOVDOC_DATA_DIR=%APPDATA%\GovDocAssistant"
 
-:RUN
-if exist "%LOCALPY%" set "PY=%LOCALPY%"
-echo æ£€æŸ¥ä¸´æœŸå…¬æ–‡å¹¶å‘å‡ºæ¡Œé¢æé†’...
-%PY% notifier.py once
+echo ¼ì²éÁÙÆÚ¹«ÎÄ²¢·¢³ö×ÀÃæÌáÐÑ...
+"%PY%" notifier.py once
 timeout /t 3 >nul
