@@ -1,0 +1,5 @@
+# PDF 文字层解析（抽取器核心依赖）
+pymupdf
+
+# 扫描件 OCR：本地模型，离线可用；若安装失败会自动回退到 Windows 系统 OCR
+rapidocr_onnxruntime

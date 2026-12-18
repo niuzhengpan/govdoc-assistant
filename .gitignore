@@ -1,0 +1,28 @@
+# 本地数据库（含真实公文与账号哈希，绝不入库）
+data/
+*.db
+*.db.bak
+*.db.bak_*
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# Node 依赖与打包产物（体积大，本地交付，不进仓库）
+node_modules/
+dist/
+deploy/
+package-lock.json
+*.exe
+
+# 开发调试备份与临时文件（_ 开头的都是历史备份）
+_*
+*.log
+*.png
+*.jpg
+*.jpeg
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

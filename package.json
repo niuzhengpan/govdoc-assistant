@@ -1,0 +1,49 @@
+{
+  "name": "govdoc-assistant",
+  "version": "1.0.0",
+  "description": "公文管理助手：收文登记、要素抽取、时限督办、关联文件夹批量导入",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.govdoc.assistant",
+    "productName": "公文管理助手",
+    "files": [
+      "main.js",
+      "preload.js",
+      "static/**/*",
+      "*.py",
+      "!data/**/*",
+      "!node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": ".",
+        "to": "app",
+        "filter": [
+          "*.py",
+          "static/**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "static/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "公文管理助手"
+    }
+  }
+}

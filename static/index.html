@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公文管理助手</title>
+<style>
+:root{--navy:#123a6b;--navy-d:#0b294c;--navy-l:#eaf1f9;--gold:#b08d4f;--gold-l:#f8f3e8;--red:#bf2f2f;--red-l:#fdeceb;--amber:#b45309;--amber-l:#fff4e5;--green:#0e7a52;--green-l:#e9f7f0;--ink:#1e293b;--sub:#64748b;--line:#dce3ec;--bg:#f2f5f8;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+.topbar{height:68px;border-top:3px solid var(--gold);background:linear-gradient(90deg,var(--navy-d),var(--navy));color:#fff;box-shadow:0 2px 12px rgba(11,41,76,.18)}
+.topbar-in{max-width:1600px;height:100%;margin:0 auto;padding:0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:13px}
+.seal{width:36px;height:36px;background:var(--red);border:1px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
+.brand h1{font-size:18px;font-weight:600;letter-spacing:.05em;line-height:1.25}
+.brand .sub{font-size:11px;color:#bfd2e8;letter-spacing:.08em;margin-top:1px}
+.top-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+.status{font-size:11px;color:#c9dcf0;display:flex;align-items:center;gap:6px}
+.status i{width:6px;height:6px;background:#4ade80;border-radius:50%;box-shadow:0 0 0 3px rgba(74,222,128,.16)}
+.topbar button{font-family:inherit;font-size:12px;padding:6px 12px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.06);color:#e8f1fb;border-radius:3px;cursor:pointer;transition:background .15s,border-color .15s}
+.topbar button:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.6);color:#fff}
+.wrap{max-width:1600px;margin:0 auto;padding:18px 26px 28px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.stat{position:relative;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:13px 16px 12px;box-shadow:0 1px 2px rgba(15,40,80,.04);overflow:hidden}
+.stat:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--navy)}
+.stat:nth-child(2):before{background:var(--red)}
+.stat:nth-child(3):before{background:var(--amber)}
+.stat:nth-child(4):before{background:var(--green)}
+.stat:nth-child(5):before{background:#94a3b8}
+.stat .n{font-size:26px;font-weight:600;color:var(--navy);line-height:1.2;font-variant-numeric:tabular-nums}
+.stat .l{font-size:12px;color:var(--sub);margin-top:2px}
+.upload{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:4px;padding:14px 18px;display:flex;align-items:center;gap:14px;margin-bottom:14px;transition:.2s;box-shadow:0 1px 2px rgba(15,40,80,.04);flex-wrap:wrap}
+.upload.drag{border-color:var(--gold);background:var(--gold-l)}
+.up-ico{width:34px;height:34px;border:1px solid var(--line);border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:19px;background:#fbfcfe}
+button{font-family:inherit;font-size:13px;padding:7px 14px;border:1px solid var(--line);background:#fff;border-radius:3px;cursor:pointer;color:var(--ink);transition:background .15s,border-color .15s,color .15s}
+button:hover{border-color:var(--navy);color:var(--navy)}
+button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.primary:hover{background:var(--navy-d);color:#fff}
+button.danger:hover{border-color:var(--red);color:var(--red)}
+.upload p{color:var(--sub);font-size:12px}
+.upload input{display:none}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:0;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:#fff}
+.tab{padding:7px 15px;border-right:1px solid var(--line);cursor:pointer;font-size:12px;background:#fff;color:var(--sub)}
+.tab:last-child{border-right:none}
+.tab:hover{background:#f6f9fc;color:var(--navy)}
+.tab.on{background:var(--navy);color:#fff;font-weight:600}
+.hint{color:var(--sub);font-size:12px;display:flex;align-items:center;gap:6px}
+.hint:before{content:"";width:5px;height:5px;background:var(--gold);border-radius:50%}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 3px rgba(15,40,80,.06);overflow:hidden}
+.panel-head{height:38px;background:#f8fafc;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:12px;color:var(--sub)}
+.panel-head .ttl{font-weight:600;color:var(--navy);letter-spacing:.08em;display:flex;align-items:center;gap:10px}
+.panel-head .ttl button{font-size:11px;padding:3px 10px;border:1px solid var(--navy);color:var(--navy);background:#fff;border-radius:2px;letter-spacing:0}
+.panel-head .ttl button:hover{background:var(--navy);color:#fff}
+.origbtn{display:inline-block;margin-left:6px;font-size:11px;padding:1px 6px;border:1px solid var(--gold);color:var(--gold);background:var(--gold-l);border-radius:2px;white-space:nowrap;font-weight:500;vertical-align:middle}
+.origbtn:hover{background:var(--gold);color:#fff;border-color:var(--gold)}
+.origbtn.off{border-color:var(--line);color:#94a3b8;background:#f5f7fa}
+.origbtn.off:hover{background:#eef2f6;color:var(--sub)}
+.modal{position:fixed;inset:0;background:rgba(9,25,45,.55);display:none;align-items:center;justify-content:center;z-index:100;padding:24px}
+.modal.on{display:flex}
+.mbox{background:#fff;border-top:3px solid var(--gold);border-radius:4px;width:min(760px,96vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 18px 60px rgba(0,0,0,.3)}
+.mhead{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.mhead h3{font-size:16px;color:var(--navy);font-weight:600}
+.mhead .x{border:none;background:none;font-size:22px;color:var(--sub);cursor:pointer;line-height:1}
+.mbody{padding:14px 20px;overflow:auto;flex:1;font-size:13px}
+.mbody .fld{color:var(--sub);font-size:12px;margin-bottom:10px;word-break:break-all}
+.mbody .grp{font-size:12px;font-weight:600;color:var(--navy);margin:12px 0 6px}
+.mrow{display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--line);border-radius:3px;margin-bottom:5px;cursor:pointer}
+.mrow:hover{background:#f7fafc}
+.mrow input{width:15px;height:15px;cursor:pointer}
+.mrow .nm{flex:1;word-break:break-all}
+.mrow .sz{color:var(--sub);font-size:11px;white-space:nowrap}
+.mskip{padding:5px 9px;color:var(--sub);font-size:12px;border-bottom:1px dashed var(--line)}
+.mfoot{padding:13px 20px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mfoot .info{font-size:12px;color:var(--sub)}
+.table-wrap{overflow:auto;min-height:430px}
+table{width:100%;border-collapse:collapse;min-width:1120px;font-size:13px;table-layout:fixed}
+th{position:sticky;top:0;background:var(--navy);z-index:1;color:#e8f1fb;font-weight:600;font-size:12px;letter-spacing:.08em;text-align:left}
+th,td{padding:13px 14px;border-bottom:1px solid #edf1f5;text-align:left;vertical-align:middle}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:nth-child(even){background:#fcfdfe}
+tbody tr:hover{background:#f0f6fc}
+tbody tr.sel{background:#eef4fb;box-shadow:inset 3px 0 var(--gold)}
+.cellcut{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.titlecell{font-weight:600;color:var(--navy);font-size:13px}
+tbody tr:hover .titlecell{color:#0d56a8}
+.idx{color:var(--sub);font-variant-numeric:tabular-nums;font-size:12px}
+.more{display:inline-block;margin-left:5px;padding:0 6px;border-radius:2px;background:#eef2f6;color:var(--sub);font-size:11px}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:2px;font-weight:600;white-space:nowrap;border:1px solid transparent}
+.pill.overdue,.pill.urgent{background:var(--red-l);color:var(--red);border-color:#f6cfcb}
+.pill.soon{background:var(--amber-l);color:var(--amber);border-color:#f5dcb7}
+.pill.normal{background:var(--green-l);color:var(--green);border-color:#c5e8d7}
+.pill.none,.pill.archived{background:#f1f4f8;color:var(--sub);border-color:#e2e8f0}
+.tiny{font-size:11px;margin-top:3px}
+.tiny.overdue,.tiny.urgent{color:var(--red)}
+.tiny.soon{color:var(--amber)}
+.tiny.normal{color:var(--green)}
+.tiny.none{color:var(--sub)}
+.statusbtn{font-size:12px;padding:4px 11px;border-radius:2px;border:1px solid #f0c7c4;background:#fffbfa;color:var(--red)}
+.statusbtn.done{border-color:#bfe5d3;background:#f2fbf6;color:var(--green)}
+.statusbtn:hover{border-color:var(--navy);color:var(--navy)}
+.emptycell{text-align:center;color:var(--sub);padding:70px 12px}
+.footer{padding:10px 16px;border-top:1px solid var(--line);background:#fafbfd;font-size:11px;color:#94a3b8;display:flex;justify-content:space-between;gap:10px}
+.mask{position:fixed;inset:0;background:rgba(8,25,46,.42);z-index:20;opacity:0;pointer-events:none;transition:opacity .22s}
+.mask.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:21;overflow:auto;box-shadow:-14px 0 40px rgba(8,25,46,.22);transform:translateX(102%);transition:transform .26s cubic-bezier(.2,.7,.3,1)}
+.drawer.open{transform:none}
+.drawer-inner{min-height:100%;padding:0 0 24px}
+.dhead{position:sticky;top:0;z-index:2;background:linear-gradient(90deg,var(--navy-d),var(--navy));color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;box-shadow:0 2px 8px rgba(11,41,76,.16)}
+.dhead h2{font-size:15px;font-weight:600;line-height:1.55;max-width:470px}
+.close{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);width:28px;height:28px;border-radius:2px;padding:0;font-size:18px;line-height:1;color:#fff;flex:none;cursor:pointer}
+.close:hover{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.6)}
+.dcard{margin:18px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:3px;padding:18px;box-shadow:0 1px 3px rgba(15,40,80,.05)}
+.dcard.overdue,.dcard.urgent{border-top-color:var(--red)}
+.dcard.soon{border-top-color:var(--amber)}
+.dcard.normal{border-top-color:var(--green)}
+.dcard.archived{opacity:.8}
+.dmeta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.drow{display:grid;grid-template-columns:92px 1fr;font-size:13px;border:1px solid #edf1f5;border-top:none}
+.dmeta + .drow{border-top:1px solid #edf1f5}
+.dk{background:#f7f9fc;color:var(--sub);padding:7px 10px;border-right:1px solid #edf1f5}
+.dv{padding:7px 10px;word-break:break-all;background:#fff}
+.tasksbox{margin-top:14px;background:#fbfcfe;border:1px solid #edf1f5;border-left:3px solid var(--navy);border-radius:2px;padding:11px 13px;font-size:13px}
+.tasksbox b{font-size:12px;color:var(--navy);font-weight:600;letter-spacing:.04em}
+.tasksbox ol{margin:7px 0 0 18px}
+.tasksbox li{margin:5px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.msg{position:fixed;top:80px;right:22px;background:var(--navy-d);color:#fff;padding:10px 16px;border-radius:3px;font-size:13px;z-index:30;display:none;border-left:3px solid var(--gold);box-shadow:0 6px 20px rgba(8,25,46,.2)}
+/* 甘特图：办理进度总览 */
+.gantt{background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 3px rgba(15,40,80,.06);margin-bottom:14px;overflow:hidden}
+.gantt-head{background:linear-gradient(90deg,var(--navy-d),var(--navy));color:#fff;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.gantt-head h2{font-size:15px;font-weight:600;letter-spacing:.05em}
+.gantt-head .gsub{font-size:11px;color:#bfd2e8;margin-top:3px}
+.gantt-badge{font-size:12px;color:#e8f1fb;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);padding:6px 12px;border-radius:3px;white-space:nowrap}
+.gantt-legend{display:flex;gap:16px;flex-wrap:wrap;padding:9px 16px;border-bottom:1px solid var(--line);background:#f8fafc;font-size:11px;color:var(--sub)}
+.gantt-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.gantt-body{display:flex;border-bottom:1px solid var(--line)}
+.gnames{width:250px;flex:none;border-right:1px solid var(--line);background:#fff}
+.gnames-h{height:34px;background:#f8fafc;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 12px;font-size:11px;color:var(--navy);font-weight:600;letter-spacing:.08em}
+.gname{height:42px;display:flex;flex-direction:column;justify-content:center;padding:0 12px 0 15px;border-bottom:1px solid #edf1f5;position:relative;cursor:pointer}
+.gname:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line)}
+.gname:hover{background:#f7fafc}
+.gname.lv-overdue:before,.gname.lv-urgent:before{background:var(--red)}
+.gname.lv-soon:before{background:var(--amber)}
+.gname.lv-normal:before{background:var(--green)}
+.gname.lv-archived:before{background:#64748b}
+.gname .gt{font-size:12px;font-weight:600;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gname .gs{font-size:10px;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gscroll{overflow-x:auto;flex:1}
+.gtimeline{position:relative;height:34px}
+.gmonths{display:flex;height:34px;border-bottom:1px solid var(--line);background:#f8fafc}
+.gmonth{flex:none;height:34px;border-right:1px solid #e6ebf2;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--sub);font-variant-numeric:tabular-nums}
+.ggrid{position:absolute;top:34px;bottom:0;left:0;right:0;pointer-events:none}
+.gvline{position:absolute;top:0;bottom:0;width:1px;background:#eef2f6}
+.gtoday{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:3;pointer-events:none}
+.gtoday span{position:absolute;top:1px;left:4px;font-size:10px;color:var(--red);background:rgba(255,255,255,.92);padding:0 3px;white-space:nowrap}
+.grow{height:42px;position:relative;border-bottom:1px solid #edf1f5}
+.gbar{position:absolute;top:11px;height:20px;border-radius:3px;display:flex;align-items:center;padding:0 8px;font-size:11px;color:#fff;font-weight:600;white-space:nowrap;cursor:pointer;z-index:2;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.gbar:hover{filter:brightness(1.08)}
+.gdot{position:absolute;top:18px;width:9px;height:9px;border-radius:50%;z-index:2}
+.gmiles{padding:12px 16px 14px;background:#fbfcfe}
+.gmiles-t{font-size:12px;font-weight:600;color:var(--navy);letter-spacing:.06em;margin-bottom:10px}
+.gmiles-t small{font-weight:400;color:var(--sub);font-size:10px;letter-spacing:.1em;margin-left:6px}
+.gmtrack{display:flex;gap:0;overflow-x:auto;padding:4px 0 2px}
+.gmile{flex:none;width:152px;position:relative;padding-top:4px}
+.gmile:after{content:"";position:absolute;left:8px;right:0;top:12px;height:1px;background:var(--line)}
+.gmile:last-child:after{right:55%}
+.gmd{width:11px;height:11px;background:var(--navy);transform:rotate(45deg);position:relative;z-index:1;margin:0 0 9px 3px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.gmile .gn{font-size:10px;color:var(--sub);font-weight:600}
+.gmile .gd{font-size:12px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.gmile .gx{font-size:10px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;cursor:pointer}
+.gmile .gx:hover{color:var(--navy)}
+.gempty{padding:34px 16px;text-align:center;color:var(--sub);font-size:13px}
+/* 登录 / 注册 */
+.auth-wrap{position:fixed;inset:0;z-index:200;background:linear-gradient(135deg,var(--navy-d),var(--navy) 55%,#17467d);display:flex;align-items:center;justify-content:center;padding:24px}
+.auth-wrap.hide{display:none}
+.auth-card{width:min(420px,96vw);background:var(--card);border-top:4px solid var(--gold);border-radius:4px;box-shadow:0 24px 70px rgba(0,0,0,.38);overflow:hidden}
+.auth-head{padding:26px 30px 20px;text-align:center;border-bottom:1px solid var(--line)}
+.auth-seal{width:52px;height:52px;margin:0 auto 12px;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.auth-head h2{font-size:19px;color:var(--navy);font-weight:600;letter-spacing:.08em}
+.auth-head p{font-size:12px;color:var(--sub);margin-top:5px}
+.auth-body{padding:24px 30px 28px}
+.auth-tabs{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin-bottom:20px}
+.auth-tabs div{flex:1;text-align:center;padding:9px;cursor:pointer;font-size:13px;color:var(--sub);background:#fff;border-right:1px solid var(--line)}
+.auth-tabs div:last-child{border-right:none}
+.auth-tabs div.on{background:var(--navy);color:#fff;font-weight:600}
+.auth-field{margin-bottom:15px}
+.auth-field label{display:block;font-size:12px;color:var(--sub);margin-bottom:6px;font-weight:600}
+.auth-field input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:3px;font-size:14px;font-family:inherit;outline:none;transition:border-color .15s}
+.auth-field input:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(18,58,107,.08)}
+.auth-btn{width:100%;padding:11px;background:var(--navy);color:#fff;border:none;border-radius:3px;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:.05em}
+.auth-btn:hover{background:var(--navy-d)}
+.auth-note{font-size:11px;color:var(--sub);text-align:center;margin-top:14px;line-height:1.7}
+.auth-err{display:none;background:var(--red-l);color:var(--red);border:1px solid #f6cfcb;border-radius:3px;padding:8px 10px;font-size:12px;margin-bottom:14px}
+.userchip{display:flex;align-items:center;gap:7px;font-size:12px;color:#e8f1fb;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);border-radius:3px;padding:5px 10px}
+.userchip b{font-weight:600}
+.userchip button{padding:2px 8px;font-size:11px;border-color:rgba(255,255,255,.35);color:#dce9f7}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.wrap{padding:14px}.topbar-in{padding:0 14px}.status{display:none}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="seal">文</div>
+      <div><h1>公文管理助手</h1><div class="sub">收文登记 · 要素抽取 · 时限督办 · 落实归档</div></div>
+    </div>
+    <div class="top-right">
+      <span class="status"><i></i>本地运行 · 数据不出本机</span>
+      <button onclick="testNotify()">测试桌面提醒</button>
+      <button onclick="runNotify()">立即检查提醒</button>
+      <span class="userchip" id="userchip" style="display:none">👤 <b id="uname"></b><button id="adminBtn" onclick="openAdmin()" style="display:none;color:var(--gold);border-color:var(--gold)">用户管理</button><button onclick="doLogout()">退出</button></span>
+    </div>
+  </div>
+</div>
+<div class="wrap">
+  <div class="upload" id="drop">
+    <div class="up-ico">↑</div>
+    <button class="primary" onclick="document.getElementById('file').click()">选择 PDF 文件</button>
+    <input type="file" id="file" accept=".pdf" multiple>
+    <button id="folderBtn" onclick="pickFolder()" style="display:none;border-color:var(--gold);color:var(--gold)">关联文件夹批量导入</button>
+    <p>可一次选多份 · 收文时间按导入时间自动记录</p>
+  </div>
+  <div class="gantt" id="gantt"></div>
+  <div class="toolbar">
+    <div class="tabs" id="tabs"></div>
+    <div class="hint">点击任意一行查看文件详情卡片</div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><span class="ttl">收文登记台账 <button onclick="exportExcel()" title="导出为 Excel，可直接打印签字">导出 Excel</button></span><span>按完成时限升序排列</span></div>
+    <div class="table-wrap">
+      <table>
+        <colgroup><col style="width:5%"><col style="width:9%"><col style="width:25%"><col style="width:24%"><col style="width:17%"><col style="width:12%"><col style="width:8%"></colgroup>
+        <thead><tr><th>序号</th><th>收文日期</th><th>文件题目</th><th>工作任务</th><th>上报要求</th><th>完成时限</th><th>是否完成</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="footer"><span>点击表格行展开详情，可直接切换完成状态</span><span>GovDoc Assistant · 本地业务系统</span></div>
+  </div>
+</div>
+<div class="mask" id="mask" onclick="closeDetail()"></div>
+<aside class="drawer" id="drawer"><div class="drawer-inner" id="detail"></div></aside>
+<div class="msg" id="msg"></div>
+<div class="modal" id="folderModal">
+  <div class="mbox">
+    <div class="mhead"><h3>关联文件夹 · 扫描结果</h3><button class="x" onclick="closeFolder()" aria-label="关闭">×</button></div>
+    <div class="mbody" id="folderBody"></div>
+    <div class="mfoot">
+      <span class="info" id="folderInfo"></span>
+      <span><button onclick="closeFolder()">取消</button> <button class="primary" onclick="confirmImport()">导入选中</button></span>
+    </div>
+  </div>
+</div>
+<div class="modal" id="adminModal">
+  <div class="mbox">
+    <div class="mhead"><h3>用户管理 · 开发者专用</h3><button class="x" onclick="closeAdmin()" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div class="fld">仅本机账号：数据只存在这台电脑，看不到其他电脑上的同行账号。删除账号会连同其公文和原件一起清除，不可恢复。</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr style="border-bottom:2px solid var(--navy);text-align:left">
+          <th style="padding:8px 6px">账号</th><th style="padding:8px 6px">显示名</th><th style="padding:8px 6px">角色</th><th style="padding:8px 6px">公文数</th><th style="padding:8px 6px">注册时间</th><th style="padding:8px 6px">操作</th>
+        </tr></thead>
+        <tbody id="adminRows"></tbody>
+      </table>
+    </div>
+    <div class="mfoot"><span class="info" id="adminInfo"></span><span><button onclick="closeAdmin()">关闭</button></span></div>
+  </div>
+</div>
+<div class="auth-wrap" id="authWrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-seal">文</div>
+      <h2>公文管理助手</h2>
+      <p>收文登记 · 要素抽取 · 时限督办 · 落实归档</p>
+    </div>
+    <div class="auth-body">
+      <div class="auth-tabs">
+        <div id="tabLogin" class="on" onclick="authMode('login')">登录</div>
+        <div id="tabReg" onclick="authMode('reg')">注册账号</div>
+      </div>
+      <div class="auth-err" id="authErr"></div>
+      <div class="auth-field"><label>账号</label><input id="auUser" autocomplete="username" placeholder="请输入账号"></div>
+      <div class="auth-field"><label>密码</label><input id="auPass" type="password" autocomplete="current-password" placeholder="请输入密码"></div>
+      <div class="auth-field" id="auNameField" style="display:none"><label>姓名 / 显示名（选填）</label><input id="auName" placeholder="例如：牛博士"></div>
+      <button class="auth-btn" id="auSubmit" onclick="doAuth()">登 录</button>
+      <div class="auth-note" id="authNote">账号与数据仅保存在本机，不会上传网络。<br>第一个注册的账号会自动接收已有公文台账。</div>
+    </div>
+  </div>
+</div>
+<script>
+const LEVEL={overdue:["已逾期","overdue"],urgent:["今天到期","urgent"],soon:["3天内到期","soon"],normal:["正常","normal"],none:["无明确时限","none"],archived:["已归档","archived"]};
+let docs=[],filter="all",selectedId=null,authModeVal="login";
+const $=id=>document.getElementById(id);
+const TOKEN_KEY="govdoc_token";
+const token=()=>localStorage.getItem(TOKEN_KEY)||"";
+function toast(s){$("msg").textContent=s;$("msg").style.display="block";setTimeout(()=>$("msg").style.display="none",2600)}
+
+/* 所有请求带上令牌；401 时回到登录页 */
+async function api(url,opt){
+  opt=opt||{};
+  opt.headers=opt.headers||{};
+  if(token())opt.headers["Authorization"]="Bearer "+token();
+  const r=await fetch(url,opt);
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401){showAuth();throw new Error("请先登录")}
+  return j;
+}
+
+/* ===== 登录 / 注册 ===== */
+function authMode(m){
+  authModeVal=m;
+  $("tabLogin").classList.toggle("on",m==="login");
+  $("tabReg").classList.toggle("on",m==="reg");
+  $("auNameField").style.display=m==="reg"?"":"none";
+  $("auSubmit").textContent=m==="reg"?"注 册":"登 录";
+  $("authErr").style.display="none";
+  $("authNote").innerHTML=m==="reg"
+    ?"密码至少 6 位。<br>第一个注册的账号会自动接收已有公文台账。"
+    :"账号与数据仅保存在本机，不会上传网络。<br>忘记密码可在同一台电脑上重新注册新账号。";
+}
+function showAuth(){$("authWrap").classList.remove("hide")}
+function hideAuth(){$("authWrap").classList.add("hide")}
+function authFail(msg){$("authErr").textContent=msg||"操作失败";$("authErr").style.display="block"}
+async function doAuth(){
+  const username=$("auUser").value.trim(),password=$("auPass").value;
+  if(!username||!password){authFail("请填写账号和密码");return}
+  const reg=authModeVal==="reg";
+  const url=reg?"/api/register":"/api/login";
+  const payload={username,password};
+  if(reg)payload.display_name=$("auName").value.trim();
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const j=await r.json();
+  if(!j.ok){authFail(j.error||"操作失败");return}
+  if(reg){
+    // 注册成功后直接登录
+    const lr=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});
+    const lj=await lr.json();
+    if(!lj.ok){authFail(lj.error||"自动登录失败，请手动登录");authMode("login");return}
+    localStorage.setItem(TOKEN_KEY,lj.token);
+    setUser(lj.user);hideAuth();await load();toast("注册成功，欢迎使用");
+  }else{
+    localStorage.setItem(TOKEN_KEY,j.token);
+    setUser(j.user);hideAuth();await load();toast("欢迎回来");
+  }
+}
+function setUser(u){
+  if(u){
+    $("uname").textContent=u.display_name||u.username;
+    $("userchip").style.display="";
+    $("adminBtn").style.display=u.is_admin?"":"none";
+  }else{$("userchip").style.display="none";$("adminBtn").style.display="none"}
+}
+async function doLogout(){
+  try{await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token()},body:"{}"})}catch(e){}
+  localStorage.removeItem(TOKEN_KEY);setUser(null);docs=[];render();authMode("login");showAuth();toast("已退出登录");
+}
+/* ---- 开发者专用：用户管理 ---- */
+async function openAdmin(){
+  $("adminModal").classList.add("on");
+  await loadAdmin();
+}
+function closeAdmin(){$("adminModal").classList.remove("on")}
+async function loadAdmin(){
+  $("adminInfo").textContent="加载中…";
+  const j=await api("/api/admin/users");
+  if(!j.ok){$("adminInfo").textContent=j.error||"加载失败";return}
+  const self=j.self_id;
+  $("adminRows").innerHTML=j.users.map(u=>`<tr style="border-bottom:1px solid var(--line)">
+    <td style="padding:8px 6px">${esc(u.username)}${u.id===self?' <span style="color:var(--sub)">(你)</span>':''}</td>
+    <td style="padding:8px 6px">${esc(u.display_name||"—")}</td>
+    <td style="padding:8px 6px">${u.is_admin?'<span style="color:var(--gold);font-weight:600">开发者</span>':'普通用户'}</td>
+    <td style="padding:8px 6px">${u.doc_count}</td>
+    <td style="padding:8px 6px;color:var(--sub)">${esc((u.created_at||"").slice(0,16))}</td>
+    <td style="padding:8px 6px">${u.id===self?'<span style="color:var(--sub)">当前账号</span>':`<button onclick="delAdminUser(${u.id},'${esc(u.username)}')" style="color:var(--red);border-color:#f0c7c4">删除</button>`}</td>
+  </tr>`).join("");
+  $("adminInfo").textContent="共 "+j.users.length+" 个账号";
+}
+async function delAdminUser(id,name){
+  if(!confirm("确定删除账号「"+name+"」吗？\n该账号的公文和原件会一并清除，不可恢复。"))return;
+  const j=await api("/api/admin/delete-user",{method:"POST",body:JSON.stringify({id:id})});
+  if(!j.ok){toast(j.error||"删除失败");return}
+  toast("账号及其公文已删除");await loadAdmin();load();
+}
+async function checkAuth(){
+  try{
+    const r=await fetch("/api/auth/status",{headers:token()?{"Authorization":"Bearer "+token()}:{}});
+    const j=await r.json();
+    if(j.user){setUser(j.user);hideAuth();await load()}
+    else{setUser(null);showAuth()}
+  }catch(e){showAuth()}
+}
+["auUser","auPass","auName"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")doAuth()}));
+function days(dl){if(!dl)return null;return Math.round((new Date(dl)-new Date(new Date().toDateString()))/86400000)}
+function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+/* 把整句任务压成关键词，完整句子留在详情卡片里 */
+function briefTask(s){
+  let t=(s||"").trim();
+  t=t.replace(/^\d{4}年\d{1,2}月\d{1,2}日前[，,]?\s*/,"");
+  t=t.replace(/^[^，。；;]{0,20}?\d{1,2}月\d{1,2}日前[，,]?\s*/,"");
+  t=t.replace(/^[，,、；;：:\s]+/,"");
+  t=t.replace(/[\w.+-]+@[\w.-]+/g,"");
+  t=t.replace(/(发送|报送|上报|提交)至[^，。；;]*$/,"$1至");
+  t=t.replace(/(发送|报送|上报|提交)([\u4e00-\u9fa5]{0,12}(办公室|组委会|我司|中心|机关))$/,"$1");
+  const keys=["统计表","报名表","回执","发言材料","总结","图文视频","电子版","word版","PDF扫描版","盖章扫描","纸质","方案","名单","报告","材料"];
+  const hit=keys.filter(k=>t.includes(k));
+  const mats=hit.filter(k=>!hit.some(o=>o!==k&&o.includes(k)));
+  const verbs=["报送","上报","提交","发送","填写","反馈","申报","报名","参会"];
+  const verb=verbs.find(v=>t.includes(v))||"";
+  if(mats.length){
+    const obj=mats.slice(0,3).join("、")+(mats.length>3?"等":"");
+    return verb?verb+"："+obj:obj;
+  }
+  const rest=t.replace(/^(将|请|须|并|一并|于)\s*/g,"").replace(/[，。；;：:、\s]/g,"");
+  return (verb+rest).slice(0,16)||t.slice(0,16)||"—";
+}
+function taskBriefs(d){return ((d.payload||{}).tasks||[]).filter(t=>t.text).map(t=>briefTask(t.text))}
+function reportBrief(d){
+  const r=(d.payload||{}).report_req||{},parts=[];
+  if((r.channels||[]).length)parts.push(r.channels.slice(0,3).join("、")+(r.channels.length>3?"等":""));
+  if((r.emails||[]).length)parts.push("邮箱×"+r.emails.length);
+  if((r.attachments||[]).length)parts.push("附件×"+r.attachments.length);
+  const full=[r.channels&&r.channels.length?"报送形式："+r.channels.join("、"):"",r.emails&&r.emails.length?"邮箱："+r.emails.join("；"):"",r.attachments&&r.attachments.length?"附件："+r.attachments.join("；"):""].filter(Boolean).join("\n");
+  return{short:parts.join("；")||"—",full:full||"未识别到明确的上报要求"};
+}
+function deadlineText(d){
+  if(!d.deadline_min)return{label:"未明确",lv:"none",tip:"未识别到明确时限"};
+  const n=days(d.deadline_min);
+  return{label:d.deadline_min,lv:d.level,tip:n<0?"已逾期"+(-n)+"天":n===0?"今天到期":"剩"+n+"天"};
+}
+function load(){return api("/api/docs").then(j=>{docs=j.docs||[];render()})}
+function renderTabs(){
+  const tabs=[["all","全部"],["urgent","逾期/今日"],["soon","3天内"],["normal","正常"],["none","无时限"],["archived","已归档"]];
+  $("tabs").innerHTML=tabs.map(([k,v])=>`<div class="tab ${filter===k?"on":""}" onclick="filter='${k}';render()">${v}</div>`).join("");
+}
+/* ===== 甘特图：办理进度总览 ===== */
+const GC={overdue:"var(--red)",urgent:"var(--red)",soon:"var(--amber)",normal:"var(--green)",none:"#94a3b8",archived:"#64748b"};
+const pdate=s=>{if(!s)return null;const t=String(s).slice(0,10);const d=new Date(t.length===10?t+"T00:00:00":s);return isNaN(d.getTime())?null:d};
+const ymd=d=>d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,"0")+"."+String(d.getDate()).padStart(2,"0");
+const filteredDocs=()=>filter==="all"?docs:docs.filter(d=>filter==="urgent"?(d.level==="urgent"||d.level==="overdue"):d.level===filter);
+function renderGantt(){
+  const list=filteredDocs().slice().sort((a,b)=>(a.deadline_min||"9999")>(b.deadline_min||"9999")?1:(a.deadline_min||"9999")<(b.deadline_min||"9999")?-1:0);
+  if(!list.length){$("gantt").innerHTML='<div class="gempty">当前筛选下没有公文，甘特图暂无数据。</div>';return}
+  const evs=list.map(d=>{
+    const r=pdate(d.received_at)||pdate(d.doc_date)||new Date(),dl=pdate(d.deadline_min);
+    const a=dl&&dl<r?dl:r,b=dl&&dl>r?dl:r;
+    return{d,r,dl,a,b};
+  });
+  let lo=new Date(Math.min.apply(null,evs.reduce((s,e)=>s.concat([+e.a,+e.b]),[])));
+  let hi=new Date(Math.max.apply(null,evs.reduce((s,e)=>s.concat([+e.a,+e.b]),[])));
+  lo=new Date(lo.getFullYear(),lo.getMonth(),1);
+  hi=new Date(hi.getFullYear(),hi.getMonth()+1,1);
+  const today=new Date();today.setHours(0,0,0,0);
+  if(+hi<=+today)hi=new Date(today.getFullYear(),today.getMonth()+1,1);
+  const cols=[];
+  for(let y=lo.getFullYear(),m=lo.getMonth();y<hi.getFullYear()||(y===hi.getFullYear()&&m<=hi.getMonth());){const s=new Date(y,m,1),e=new Date(y,m+1,1);cols.push({s,days:Math.round((e-s)/86400000),label:y+"."+String(m+1).padStart(2,"0")});m++;if(m>11){m=0;y++}}
+  const COL=74,W=cols.length*COL,td=cols.reduce((s,c)=>s+c.days,0),px=W/td;
+  const X=dt=>Math.max(0,Math.min(W,(+dt-+lo)/86400000*px));
+  const months=cols.map(c=>`<div class="gmonth" style="width:${COL}px">${c.label}</div>`).join("");
+  const vlines=cols.map(c=>`<div class="gvline" style="left:${X(c.s)}px"></div>`).join("");
+  const tx=X(today),todayLine=`<div class="gtoday" style="left:${tx}px"><span>今日</span></div>`;
+  const names=[],bars=[];
+  evs.forEach(e=>{
+    const lv=e.d.level||"none",col=GC[lv]||GC.none;
+    const org=(e.d.payload||{}).org||"来文机关待确认";
+    const status=(LEVEL[lv]||LEVEL.none)[0];
+    names.push(`<div class="gname lv-${lv}" onclick="openDetail(${e.d.id})" title="${esc(e.d.title||e.d.filename)}">
+      <div class="gt">${esc(e.d.title||e.d.filename)}</div><div class="gs">${esc(status)} · ${esc(org)}</div></div>`);
+    if(e.dl){
+      const left=X(e.a),w=Math.max(X(e.b)-left,10);
+      let txt=e.d.status==="archived"?"已归档":(()=>{const n=days(e.d.deadline_min);return n<0?"逾期"+(-n)+"天":n===0?"今日到期":"剩"+n+"天"})();
+      bars.push(`<div class="grow"><div class="gbar" style="left:${left}px;width:${w}px;background:${col}" onclick="openDetail(${e.d.id})" title="${esc(e.d.title||e.d.filename)}&#10;办理周期 ${ymd(e.a)} → ${ymd(e.b)}">${esc(txt)}</div></div>`);
+    }else{
+      bars.push(`<div class="grow"><div class="gdot" style="left:${X(e.r)-4}px;background:${GC.none}" title="无明确时限"></div></div>`);
+    }
+  });
+  const mils=evs.filter(e=>e.dl).sort((p,q)=>+p.dl-+q.dl);
+  const mileHtml=mils.length?mils.map((e,i)=>`<div class="gmile">
+      <div class="gmd" style="background:${GC[e.d.level]||GC.none}"></div>
+      <div class="gn">M${i+1}</div><div class="gd">${esc(e.d.deadline_min.slice(5))}</div>
+      <div class="gx" onclick="openDetail(${e.d.id})" title="${esc(e.d.title||e.d.filename)}">${esc(e.d.title||e.d.filename)}</div></div>`).join(""):'<div style="color:var(--sub);font-size:12px">暂无明确时限</div>';
+  const spanDays=Math.round((+hi-+lo)/86400000);
+  $("gantt").innerHTML=`
+    <div class="gantt-head">
+      <div><h2>公文办理进度总览</h2><div class="gsub">办理时间轴 · ${ymd(lo)} — ${ymd(hi)} · 共 ${list.length} 份公文</div></div>
+      <div class="gantt-badge">总周期 ${spanDays} 天</div>
+    </div>
+    <div class="gantt-legend">${[["overdue","逾期"],["urgent","今日到期"],["soon","3天内"],["normal","正常"],["none","无时限"],["archived","已归档"]].map(([k,t])=>`<span><i style="background:${GC[k]}"></i>${t}</span>`).join("")}<span style="margin-left:auto"><i style="background:var(--red);width:2px;border-radius:0"></i>今日</span></div>
+    <div class="gantt-body">
+      <div class="gnames"><div class="gnames-h">公文 / 阶段</div>${names.join("")}</div>
+      <div class="gscroll"><div class="gtimeline" style="width:${W}px;height:${34+bars.length*42}px">
+        <div class="gmonths">${months}</div>
+        <div class="ggrid">${vlines}${todayLine}</div>
+        ${bars.join("")}
+      </div></div>
+    </div>
+    <div class="gmiles"><div class="gmiles-t">关键时限 <small>KEY DEADLINES</small></div><div class="gmtrack">${mileHtml}</div></div>`;
+}
+function renderTable(){
+  const list=filter==="all"?docs:docs.filter(d=>filter==="urgent"?(d.level==="urgent"||d.level==="overdue"):d.level===filter);
+  if(!list.length){$("rows").innerHTML='<tr><td colspan="7" class="emptycell">这里还没有公文。上传一份 PDF 试试。</td></tr>';return}
+  $("rows").innerHTML=list.map((d,i)=>{
+    const bs=taskBriefs(d),rp=reportBrief(d),dl=deadlineText(d),done=d.status==="archived";
+    const taskTxt=bs.length?bs.slice(0,2).join("；"):"—";
+    return `<tr class="${selectedId===d.id?"sel":""}" onclick="openDetail(${d.id})">
+      <td class="idx">${i+1}</td>
+      <td>${esc((d.received_at||"").slice(0,10))}</td>
+      <td><div class="titlecell cellcut" title="${esc(d.title||d.filename)}">${esc(d.title||d.filename)}</div>${originalBtn(d)}</td>
+      <td><div class="cellcut" title="${esc(bs.join("；"))}">${esc(taskTxt)}${bs.length>2?`<span class="more">+${bs.length-2}</span>`:""}</div></td>
+      <td><div class="cellcut" title="${esc(rp.full)}">${esc(rp.short)}</div></td>
+      <td><span class="pill ${dl.lv}">${esc(dl.label)}</span><div class="tiny ${dl.lv}">${esc(dl.tip)}</div></td>
+      <td><button class="statusbtn ${done?"done":""}" onclick="event.stopPropagation();toggleStatus(${d.id})">${done?"已完成 ✓":"未完成"}</button></td>
+    </tr>`;
+  }).join("");
+}
+function render(){renderTabs();renderGantt();renderTable()}
+function originalBtn(d){
+  if(d.has_original)return `<button class="origbtn" onclick="event.stopPropagation();openOriginal(${d.id})" title="在新标签页查阅 PDF 原件">查阅原件</button>`;
+  return `<button class="origbtn off" onclick="event.stopPropagation();toast('这份公文导入时未保存原件，请重新上传 PDF')" title="原件未留存">原件未留存</button>`;
+}
+function openOriginal(id){window.open("/api/original/"+id+"?token="+encodeURIComponent(token()),"_blank")}
+function exportExcel(){
+  const list=filter==="all"?docs:docs.filter(d=>filter==="urgent"?(d.level==="urgent"||d.level==="overdue"):d.level===filter);
+  const sep=(list.length&&list.length<docs.length)?"?ids="+list.map(d=>d.id).join(",")+"&token="+encodeURIComponent(token()):"?token="+encodeURIComponent(token());
+  const url="/api/export"+sep;
+  toast("正在导出 " + list.length + " 条记录");
+  const a=document.createElement("a");a.href=url;a.download="收文登记台账.xlsx";document.body.appendChild(a);a.click();a.remove();
+}
+function detailCard(d){
+  const p=d.payload||{},[label,lv]=LEVEL[d.level]||LEVEL.none,dl=deadlineText(d);
+  const tasks=(p.tasks||[]).filter(t=>t.text).map(t=>`<li>${esc(t.text)}${t.deadline?` <span style="color:var(--red)">→ ${esc(t.deadline)}</span>`:""}</li>`).join("");
+  const req=p.report_req||{};
+  const row=(k,v)=>v?`<div class="drow"><div class="dk">${k}</div><div class="dv">${v}</div></div>`:"";
+  return `<div class="dhead"><h2>${esc(d.title||d.filename)}</h2><button class="close" onclick="closeDetail()" title="关闭">×</button></div>
+  <div class="dcard ${lv}">
+    <div class="dmeta"><span class="pill ${lv}">${label}</span><span style="color:var(--sub);font-size:12px">收文 ${esc((d.received_at||"").slice(0,10))}</span></div>
+    ${row("来文机关",p.org?esc(p.org):'<span style="color:var(--amber)">待确认</span>')}
+    ${row("文号",esc(d.doc_no))}
+    ${row("成文日期",esc(d.doc_date))}
+    ${row("收文日期",esc((d.received_at||"").slice(0,16).replace("T"," ")))}
+    ${row("办理时限",`<span class="pill ${dl.lv}">${esc(dl.label)}</span> <span style="color:var(--sub);font-size:12px">${esc(dl.tip)}</span>`)}
+    ${(p.deadlines||[]).length>1?row("全部时限",p.deadlines.map(x=>esc(x.date)+"（"+esc(x.kind||"")+"）").join("；")):""}
+    ${row("报送邮箱",(req.emails||[]).map(x=>esc(x)).join("；"))}
+    ${row("相关附件",(req.attachments||[]).map(x=>esc(x)).join("；"))}
+    ${row("报送形式",(req.channels||[]).map(x=>esc(x)).join("、"))}
+    ${tasks?`<div class="tasksbox"><b>工作任务与上报要求</b><ol>${tasks}</ol></div>`:""}
+    <div class="acts">
+      ${d.status==="archived"?'<button onclick="act(\'restore\','+d.id+')">恢复待办</button>':'<button class="primary" onclick="act(\'archive\','+d.id+')">标记已落实并归档</button>'}
+      ${d.has_original?`<button onclick="openOriginal(${d.id})">查阅原件</button>`:'<button class="danger" onclick="toast(\'原件未留存，请重新上传 PDF\')">原件未留存</button>'}
+      ${`<button class="danger" onclick="act('delete',${d.id})">删除</button>`}
+    </div>
+  </div>`;
+}
+function openDetail(id){
+  const d=docs.find(x=>x.id===id);if(!d)return;
+  selectedId=id;
+  $("detail").innerHTML=detailCard(d);
+  $("drawer").classList.add("open");$("mask").classList.add("show");
+  document.body.style.overflow="hidden";
+  renderTable();
+}
+function closeDetail(){
+  selectedId=null;$("drawer").classList.remove("open");$("mask").classList.remove("show");
+  document.body.style.overflow="";renderTable();
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDetail()});
+function toggleStatus(id){const d=docs.find(x=>x.id===id);if(d)act(d.status==="archived"?"restore":"archive",id)}
+async function act(op,id){
+  const j=await api("/api/"+op,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+  if(!j.ok)return;
+  toast(op==="archive"?"已归档":op==="restore"?"已恢复":"已删除");
+  await load();
+  if(op==="delete"&&selectedId===id){closeDetail();return}
+  if(selectedId===id){const nd=docs.find(x=>x.id===id);if(nd)$("detail").innerHTML=detailCard(nd)}
+}
+async function upload(files){
+  for(const f of files){
+    toast("正在解析："+f.name);
+    const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+    const j=await api("/api/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:f.name,data})});
+    if(j.ok)toast("已导入："+j.doc.filename);else toast("导入失败："+j.error);
+  }
+  $("file").value="";load();
+}
+$("file").addEventListener("change",e=>upload([...e.target.files]));
+const drop=$("drop");
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("drag")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("drag")}));
+drop.addEventListener("drop",e=>{if(e.dataTransfer.files.length)upload([...e.dataTransfer.files])});
+async function testNotify(){const j=await api("/api/notify/test",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});toast(j.ok?"测试提醒已发出":"桌面通知不可用，请查看临期清单")}
+async function runNotify(){const j=await api("/api/notify/run",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});toast("已发出 "+j.count+" 条提醒")}
+
+/* ===== 关联文件夹（桌面端） ===== */
+let scanResult=null;
+const isDesktop=()=>!!(window.govdocDesktop&&window.govdocDesktop.isDesktop);
+async function pickFolder(){
+  if(!isDesktop()){toast("关联文件夹功能需在桌面版中使用");return}
+  const folder=await window.govdocDesktop.pickFolder();
+  if(!folder)return;
+  toast("正在扫描文件夹…");
+  const j=await api("/api/scan-folder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({folder})});
+  if(!j.ok){toast("扫描失败："+(j.error||"未知错误"));return}
+  scanResult=j;
+  showFolderResult(j);
+}
+function showFolderResult(j){
+  const body=$("folderBody"),info=$("folderInfo");
+  let h=`<div class="fld">📁 ${esc(j.folder)}</div>`;
+  if(!j.items.length){
+    h+=`<div class="grp">没有新公文</div><p style="color:var(--sub);font-size:12px">文件夹里的 PDF 已在台账中，或没有可导入的 PDF。</p>`;
+    info.textContent="可导入 0 份";
+    $("folderModal").classList.add("on");
+    body.innerHTML=h;return;
+  }
+  h+=`<div class="grp">可导入的 PDF（${j.items.length} 份，默认全选）</div>`;
+  j.items.forEach((it,i)=>{
+    h+=`<label style="display:flex;align-items:center;gap:9px;padding:7px 8px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" class="fchk" data-i="${i}" checked style="width:15px;height:15px"><span style="flex:1;font-size:13px">${esc(it.name)}</span><span style="font-size:11px;color:var(--sub)">${(it.size/1024).toFixed(0)} KB · ${esc(it.folder||"根目录")}</span></label>`;
+  });
+  if(j.skipped.length){
+    h+=`<div class="grp" style="margin-top:12px">已跳过（${j.skipped.length} 份）</div>`;
+    j.skipped.slice(0,20).forEach(s=>{h+=`<div style="font-size:12px;color:var(--sub);padding:3px 8px">· ${esc(s.name)} — ${esc(s.reason)}</div>`});
+  }
+  if(j.truncated)h+=`<div style="font-size:12px;color:var(--amber);padding:8px">仅显示前 500 份，请缩小文件夹范围。</div>`;
+  info.textContent=`可导入 ${j.items.length} 份 · 已跳过 ${j.skipped.length} 份`;
+  $("folderModal").classList.add("on");
+  body.innerHTML=h;
+}
+function closeFolder(){$("folderModal").classList.remove("on")}
+async function confirmImport(){
+  if(!scanResult||!scanResult.items.length){closeFolder();return}
+  const picked=[...document.querySelectorAll(".fchk:checked")].map(c=>scanResult.items[+c.dataset.i].path);
+  if(!picked.length){toast("没有勾选任何文件");return}
+  toast("正在导入 "+picked.length+" 份公文…");
+  const j=await api("/api/import-folder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paths:picked})});
+  closeFolder();
+  await load();
+  if(j.failed&&j.failed.length)toast(`导入 ${j.imported.length} 份，失败 ${j.failed.length} 份`);
+  else toast(`已导入 ${j.imported.length} 份公文`);
+}
+// 非桌面环境隐藏按钮
+if(isDesktop())$("folderBtn").style.display="";
+
+checkAuth();
+</script>
+</body>
+</html>
