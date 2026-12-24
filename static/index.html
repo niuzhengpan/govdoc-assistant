@@ -281,9 +281,8 @@ tbody tr:hover .titlecell{color:#0d56a8}
       <div class="auth-err" id="authErr"></div>
       <div class="auth-field"><label>账号</label><input id="auUser" autocomplete="username" placeholder="请输入账号"></div>
       <div class="auth-field"><label>密码</label><input id="auPass" type="password" autocomplete="current-password" placeholder="请输入密码"></div>
-      <div class="auth-field" id="auNameField" style="display:none"><label>姓名 / 显示名（选填）</label><input id="auName" placeholder="例如：牛博士"></div>
       <button class="auth-btn" id="auSubmit" onclick="doAuth()">登 录</button>
-      <div class="auth-note" id="authNote">账号与数据仅保存在本机，不会上传网络。<br>第一个注册的账号会自动接收已有公文台账。</div>
+      <div class="auth-note" id="authNote">账号与数据仅保存在本机，不会上传网络。<br>忘记密码可在同一台电脑上重新注册新账号。</div>
     </div>
   </div>
 </div>
@@ -311,11 +310,10 @@ function authMode(m){
   authModeVal=m;
   $("tabLogin").classList.toggle("on",m==="login");
   $("tabReg").classList.toggle("on",m==="reg");
-  $("auNameField").style.display=m==="reg"?"":"none";
   $("auSubmit").textContent=m==="reg"?"注 册":"登 录";
   $("authErr").style.display="none";
   $("authNote").innerHTML=m==="reg"
-    ?"密码至少 6 位。<br>第一个注册的账号会自动接收已有公文台账。"
+    ?"密码至少 6 位。"
     :"账号与数据仅保存在本机，不会上传网络。<br>忘记密码可在同一台电脑上重新注册新账号。";
 }
 function showAuth(){$("authWrap").classList.remove("hide")}
@@ -327,7 +325,6 @@ async function doAuth(){
   const reg=authModeVal==="reg";
   const url=reg?"/api/register":"/api/login";
   const payload={username,password};
-  if(reg)payload.display_name=$("auName").value.trim();
   const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const j=await r.json();
   if(!j.ok){authFail(j.error||"操作失败");return}
@@ -389,7 +386,7 @@ async function checkAuth(){
     else{setUser(null);showAuth()}
   }catch(e){showAuth()}
 }
-["auUser","auPass","auName"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")doAuth()}));
+["auUser","auPass"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")doAuth()}));
 function days(dl){if(!dl)return null;return Math.round((new Date(dl)-new Date(new Date().toDateString()))/86400000)}
 function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 
