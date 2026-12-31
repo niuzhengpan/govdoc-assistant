@@ -89,6 +89,14 @@ def init() -> None:
             first = c.execute("SELECT id FROM users ORDER BY id LIMIT 1").fetchone()
             if first:
                 c.execute("UPDATE users SET is_admin=1 WHERE id=?", (first[0],))
+        # 会话令牌落库：云端多进程或重启后仍有效，避免登录后被 401 踢回登录页
+        c.execute(
+            """CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                expires_at REAL NOT NULL
+            )"""
+        )
 
 
 # ---------------- 用户与归属 ----------------
@@ -96,6 +104,16 @@ def init() -> None:
 def user_count() -> int:
     with _conn() as c:
         return int(c.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+
+
+def first_user_salt() -> str | None:
+    """用于派生签名令牌密钥，保证同一数据库的所有实例密钥一致。"""
+    try:
+        with _conn() as c:
+            r = c.execute("SELECT salt FROM users ORDER BY id LIMIT 1").fetchone()
+            return r["salt"] if r else None
+    except Exception:
+        return None
 
 
 def get_user(username: str) -> dict[str, Any] | None:
@@ -149,6 +167,7 @@ def delete_user(user_id: int) -> tuple[bool, str]:
         for did in doc_ids:
             c.execute("DELETE FROM notify_log WHERE doc_id=?", (did,))
         c.execute("DELETE FROM docs WHERE owner_id=?", (user_id,))
+        c.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
         c.execute("DELETE FROM users WHERE id=?", (user_id,))
     # 删除落盘的 PDF 原件
     for did in doc_ids:
@@ -159,6 +178,29 @@ def delete_user(user_id: int) -> tuple[bool, str]:
             except OSError:
                 pass
     return True, f"已删除账号及其 {len(doc_ids)} 份公文"
+
+
+def create_session(token: str, user_id: int, expires_at: float) -> None:
+    with _conn() as c:
+        c.execute("INSERT INTO sessions (token,user_id,expires_at) VALUES (?,?,?)",
+                  (token, int(user_id), float(expires_at)))
+
+
+def get_session_user_id(token: str) -> int | None:
+    import time
+    with _conn() as c:
+        r = c.execute("SELECT user_id, expires_at FROM sessions WHERE token=?", (token,)).fetchone()
+        if not r:
+            return None
+        if time.time() > r["expires_at"]:
+            c.execute("DELETE FROM sessions WHERE token=?", (token,))
+            return None
+        return int(r["user_id"])
+
+
+def delete_session(token: str) -> None:
+    with _conn() as c:
+        c.execute("DELETE FROM sessions WHERE token=?", (token,))
 
 
 def claim_pending_docs(user_id: int) -> None:
