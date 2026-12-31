@@ -298,10 +298,10 @@ function toast(s){$("msg").textContent=s;$("msg").style.display="block";setTimeo
 async function api(url,opt){
   opt=opt||{};
   opt.headers=opt.headers||{};
-  if(token())opt.headers["Authorization"]="Bearer "+token();
+  if(token())opt.headers["X-Govdoc-Token"]=token();
   const r=await fetch(url,opt);
   let j={};try{j=await r.json()}catch(e){}
-  if(r.status===401){showAuth();throw new Error("请先登录")}
+  if(r.status===401){localStorage.removeItem(TOKEN_KEY);setUser(null);showAuth();throw new Error("请先登录")}
   return j;
 }
 
@@ -328,17 +328,21 @@ async function doAuth(){
   const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const j=await r.json();
   if(!j.ok){authFail(j.error||"操作失败");return}
+  let loginToken, loginUser, okMsg;
   if(reg){
     // 注册成功后直接登录
     const lr=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});
     const lj=await lr.json();
     if(!lj.ok){authFail(lj.error||"自动登录失败，请手动登录");authMode("login");return}
-    localStorage.setItem(TOKEN_KEY,lj.token);
-    setUser(lj.user);hideAuth();await load();toast("注册成功，欢迎使用");
+    loginToken=lj.token;loginUser=lj.user;okMsg="注册成功，欢迎使用";
   }else{
-    localStorage.setItem(TOKEN_KEY,j.token);
-    setUser(j.user);hideAuth();await load();toast("欢迎回来");
+    loginToken=j.token;loginUser=j.user;okMsg="欢迎回来";
   }
+  localStorage.setItem(TOKEN_KEY,loginToken);
+  try{
+    await load();          // 先确认台账能正常读到，再隐藏登录页，避免空白主界面一闪
+    setUser(loginUser);hideAuth();toast(okMsg);
+  }catch(e){authFail("登录状态未生效，请重试")}
 }
 function setUser(u){
   if(u){
@@ -348,7 +352,7 @@ function setUser(u){
   }else{$("userchip").style.display="none";$("adminBtn").style.display="none"}
 }
 async function doLogout(){
-  try{await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token()},body:"{}"})}catch(e){}
+  try{await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-Govdoc-Token":token()},body:"{}"})}catch(e){}
   localStorage.removeItem(TOKEN_KEY);setUser(null);docs=[];render();authMode("login");showAuth();toast("已退出登录");
 }
 /* ---- 开发者专用：用户管理 ---- */
@@ -380,10 +384,10 @@ async function delAdminUser(id,name){
 }
 async function checkAuth(){
   try{
-    const r=await fetch("/api/auth/status",{headers:token()?{"Authorization":"Bearer "+token()}:{}});
+    const r=await fetch("/api/auth/status",{headers:token()?{"X-Govdoc-Token":token()}:{}});
     const j=await r.json();
     if(j.user){setUser(j.user);hideAuth();await load()}
-    else{setUser(null);showAuth()}
+    else{localStorage.removeItem(TOKEN_KEY);setUser(null);showAuth()}
   }catch(e){showAuth()}
 }
 ["auUser","auPass"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")doAuth()}));
