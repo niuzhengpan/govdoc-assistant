@@ -53,11 +53,19 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def _token(self) -> str | None:
-        """从请求头或 URL 参数取令牌（下载 Excel/查阅原件用 URL 参数）。"""
+        """从自定义头或 URL 参数取令牌，避开云端网关对 Authorization 头的覆写。"""
+        t = (self.headers.get("X-Govdoc-Token") or "").strip()
+        if t:
+            return t
+        q = parse_qs(urlparse(self.path).query).get("token", [None])[0]
+        if q:
+            return q
         h = self.headers.get("Authorization", "")
         if h.lower().startswith("bearer "):
-            return h[7:].strip()
-        return parse_qs(urlparse(self.path).query).get("token", [None])[0]
+            v = h[7:].strip()
+            if v and not v.startswith("sit_"):
+                return v
+        return None
 
     def _user(self):
         return auth.user_from_token(self._token())
@@ -78,7 +86,8 @@ class Handler(BaseHTTPRequestHandler):
             name = os.path.basename(path)
             return self._file(os.path.join(STATIC, name))
         if path == "/api/health":
-            return self._json({"ok": True, "service": "govdoc-assistant"})
+            return self._json({"ok": True, "service": "govdoc-assistant",
+                               "rev": "20261224-sessiondb"})
         if path == "/api/auth/status":
             u = self._user()
             return self._json({"ok": True, "has_users": auth.has_any_user(),
@@ -96,10 +105,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             return self._original(path[len("/api/original/"):], u)
         if path == "/api/export":
-            u = self._need_user()
-            if not u:
+            query = u.query
+            user = self._need_user()
+            if not user:
                 return
-            return self._export(u.query, u)
+            return self._export(query, user)
         if path == "/api/admin/users":
             u = self._need_user()
             if not u:
